@@ -308,7 +308,36 @@ MOVES = {   # (시작배율, 끝배율, 시작x, 끝x, 시작y, 끝y)  — 포�
 }
 
 
+def region_canvas(ctx: Ctx, img: int, box) -> Image.Image:
+    """사진의 한 영역을 세로(9:16)로 꽉 차게 잘라 2배 크기 캔버스로 (캐시)."""
+    key = ("region", img, tuple(box))
+    if key not in ctx.sprites:
+        _, _, src = ctx.canvases[img]
+        x0, y0, x1, y1 = box[0] * src.width, box[1] * src.height, box[2] * src.width, box[3] * src.height
+        cx, cy, rw, rh = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+        if rw / rh > W / H:
+            rw = rh * W / H
+        else:
+            rh = rw * H / W
+        left = clamp(cx - rw / 2, 0, src.width - rw)
+        top = clamp(cy - rh / 2, 0, src.height - rh)
+        im = src.crop((int(left), int(top), int(left + rw), int(top + rh))).resize((W * S, H * S), Image.LANCZOS)
+        ctx.sprites[key] = im.filter(ImageFilter.UnsharpMask(radius=3, percent=60, threshold=2))
+    return ctx.sprites[key]
+
+
 def camera(ctx: Ctx, img: int, t: float, dur: float, move: str, focus=None) -> Image.Image:
+    if move == "펀치줌" and focus:                       # 영역만 화면 가득 + 빠르게 당겼다가 천천히 다가감
+        cv = region_canvas(ctx, img, focus)
+        z = max(1.0, 1.18 - 0.12 * out_cubic(t / 0.5) + 0.08 * smooth(t / dur))
+        vw, vh = W * S / z, H * S / z
+        sx = sy = 0.0
+        if t < 0.35:                                      # 등장 순간 흔들림
+            a = (0.35 - t) * 40
+            sx, sy = math.sin(t * 90) * a, math.cos(t * 70) * a
+        left = clamp((W * S - vw) / 2 + sx, 0, W * S - vw)
+        top = clamp((H * S - vh) / 2 + sy, 0, H * S - vh)
+        return cv.resize((W, H), Image.BILINEAR, box=(left, top, left + vw, top + vh), reducing_gap=1.5).convert("RGBA")
     canvas, (bx, by, bw, bh), _ = ctx.canvases[img]
     cw, ch = canvas.size
     if focus:                                             # [x0,y0,x1,y1] 영역으로 서서히 다가감
@@ -361,10 +390,15 @@ def subtitle(frame: Image.Image, t: float, words: list[Word], ctx: Ctx, appear: 
         x0 = min(w.x - f.getlength(w.text) / 2 for w in ln) - 30
         x1 = max(w.x + f.getlength(w.text) / 2 for w in ln) + 30
         y = ln[0].y
-        bx = Image.new("RGBA", (int(x1 - x0), int(lh + 18)), (0, 0, 0, 0))
-        ImageDraw.Draw(bx).rounded_rectangle((0, 0, bx.width - 1, bx.height - 1), radius=22,
-                                             fill=box_col + (int(228 * a),))
-        frame.alpha_composite(bx, (int(x0), int(y - lh / 2 + 4 + (1 - a) * 20)))
+        bw_, bh_ = int(x1 - x0), int(lh + 18)
+        bx = Image.new("RGBA", (bw_ + 40, bh_ + 40), (0, 0, 0, 0))
+        sh = Image.new("L", bx.size, 0)
+        ImageDraw.Draw(sh).rounded_rectangle((20, 26, 20 + bw_, 26 + bh_), radius=22, fill=int(70 * a))
+        bx.putalpha(sh.filter(ImageFilter.GaussianBlur(10)))
+        d = ImageDraw.Draw(bx)
+        d.rounded_rectangle((20, 20, 20 + bw_ - 1, 20 + bh_ - 1), radius=22, fill=box_col + (int(240 * a),),
+                            outline=ctx.color("포인트색") + (int(150 * a),), width=2)
+        frame.alpha_composite(bx, (int(x0) - 20, int(y - lh / 2 + 4 + (1 - a) * 20) - 20))
     base, hi = ctx.color("글자색"), ctx.color("강조색")
     mode = ctx.style.get("자막", {}).get("방식", "단어강조")
     for w in words:
@@ -410,10 +444,15 @@ def kinetic(frame: Image.Image, t: float, words: list[Word], role: str, ctx: Ctx
                 part = word_image(w.text[:n], path, size, col, True, boxc)
                 paste(frame, part, w.x - (im.width - part.width) / 2, w.y)
         elif effect == "마스크":
-            p = smooth(prog(t, delay + w.line * 0.22, 0.55))
-            if p > 0:
-                cut = im.crop((0, 0, max(1, int(im.width * p)), im.height))
-                paste(frame, cut, w.x - (im.width - cut.width) / 2, w.y)
+            ln = [v for v in words if v.line == w.line]
+            lx0 = min(v.x - f.getlength(v.text) / 2 for v in ln) - size * 0.3
+            lx1 = max(v.x + f.getlength(v.text) / 2 for v in ln) + size * 0.3
+            edge = lx0 + (lx1 - lx0) * smooth(prog(t, delay + w.line * 0.25, 0.7))
+            wl = w.x - im.width / 2
+            vis = int(clamp((edge - wl) / im.width) * im.width)
+            if vis > 0:
+                cut = im.crop((0, 0, vis, im.height))
+                paste(frame, cut, wl + vis / 2, w.y)
         else:   # 떠오름
             p = prog(t, start, 0.45)
             paste(frame, im, w.x, w.y + 46 * (1 - out_cubic(p)) ** 2, alpha=out_cubic(p))
@@ -503,7 +542,7 @@ def draw_panel(ctx, sc, t, dur):
         _, _, src = ctx.canvases[img]
         x0, y0, x1, y1 = sc["영역"]
         crop = src.crop((int(src.width * x0), int(src.height * y0), int(src.width * x1), int(src.height * y1)))
-        r = min(940 / crop.width, 760 / crop.height)
+        r = min((W - 90) / crop.width, 760 / crop.height)
         crop = crop.resize((int(crop.width * r), int(crop.height * r)), Image.LANCZOS)
         pad = 70
         card = Image.new("RGBA", (crop.width + pad * 2, crop.height + pad * 2), (0, 0, 0, 0))
@@ -520,7 +559,9 @@ def draw_panel(ctx, sc, t, dur):
     cy = H * 0.45
     p = prog(t, 0.18, 0.5)
     float_y = math.sin(max(0, t - 0.7) * 2.2) * 6
-    paste(fr, card, W / 2, cy + 70 * (1 - out_cubic(p)) + float_y, alpha=clamp(p * 2.5), scale=0.86 + 0.14 * out_back(p))
+    grow = 1 + 0.06 * smooth(prog(t, 0.7, dur))
+    paste(fr, card, W / 2, cy + 70 * (1 - out_cubic(p)) + float_y, alpha=clamp(p * 2.5),
+          scale=(0.86 + 0.14 * out_back(p)) * grow)
     if sc.get("라벨"):                                     # 카드 위 제목 (명조, 왼쪽부터 드러남)
         if "_label" not in sc:
             sc["_label"] = [Word(t) for t in sc["라벨"].split()]

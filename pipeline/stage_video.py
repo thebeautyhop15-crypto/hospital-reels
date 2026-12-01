@@ -43,7 +43,7 @@ def build(week: str, scenes: list[dict], tl: dict, force_final: bool = False) ->
     out = VIDEO / week
     out.mkdir(parents=True, exist_ok=True)
     name = "reel.mp4" if final else "preview.mp4"
-    fp = fingerprint(SCENARIO / week / "scenario.yml", AUDIO / week / "timeline.json", AUDIO / week / "mix.m4a",
+    fp = fingerprint(Path(__file__).with_name("renderer.py"), SCENARIO / week / "scenario.yml", AUDIO / week / "timeline.json", AUDIO / week / "mix.m4a",
                      PLAN / week / "source", CONFIG, FONTS) + ("F" if final else "P")
     # 바뀐 것이 없으면 다시 만들지 않음. 미리보기는 저장소에 올리지 않으므로(용량) 기록만 확인
     if stage_done(week, "video", fp) and ((out / name).exists() or not final):
