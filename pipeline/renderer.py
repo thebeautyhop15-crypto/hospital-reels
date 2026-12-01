@@ -75,10 +75,12 @@ def word_image(text: str, font_path: str, size: int, color: tuple, shadow: bool 
                                              radius=int(size * 0.16), fill=box)
         im.alpha_composite(bx)
     if shadow:
+        dark_text = (color[0] * 299 + color[1] * 587 + color[2] * 114) / 1000 < 128
         sh = Image.new("L", (w, h), 0)
-        ImageDraw.Draw(sh).text((pad - x0, pad - y0 + size * 0.06), text, font=f, fill=150)
+        ImageDraw.Draw(sh).text((pad - x0, pad - y0 + (0 if dark_text else size * 0.06)), text, font=f,
+                                fill=110 if dark_text else 150)
         sh = sh.filter(ImageFilter.GaussianBlur(size * 0.07))
-        black = Image.new("RGBA", (w, h), (0, 0, 0, 255))
+        black = Image.new("RGBA", (w, h), (255, 255, 255, 255) if dark_text else (0, 0, 0, 255))
         black.putalpha(sh)
         im.alpha_composite(black)
     ImageDraw.Draw(im).text((pad - x0, pad - y0), text, font=f, fill=color + (255,))
@@ -183,7 +185,7 @@ class Ctx:
             bg = src.resize((int(src.width * r) + 2, int(src.height * r) + 2), Image.BILINEAR)
             bg = bg.crop(((bg.width - cw) // 2, (bg.height - ch) // 2, (bg.width - cw) // 2 + cw,
                           (bg.height - ch) // 2 + ch)).filter(ImageFilter.GaussianBlur(70))
-            bg = ImageEnhance.Brightness(bg).enhance(0.7)
+            bg = ImageEnhance.Brightness(bg).enhance(1.0)
             r = min(cw / src.width, ch / src.height)
             fg = src.resize((int(src.width * r), int(src.height * r)), Image.LANCZOS)
             x, y = (cw - fg.width) // 2, (ch - fg.height) // 2
@@ -196,6 +198,7 @@ class Ctx:
             b = b.filter(ImageFilter.GaussianBlur(38))
             self.blurs.append(b.convert("RGBA"))
         eff = self.style.get("효과", {})
+        self._logo()
         self.sprites["tint"] = self._tint()
         self.sprites["vignette"] = self._vignette(float(eff.get("비네팅", 0.35)))
         self.sprites["shine"] = self._shine()
@@ -210,19 +213,33 @@ class Ctx:
                                      for _ in range(26)]
 
     # 준비물 그리기 -------------------------------------------------
+    def _logo(self):
+        """assets/brand/<로고파일> → 원본색 로고와 흰색 로고 (사진 위용)."""
+        from common import ASSETS
+        name = self.brand.get("로고파일") or ""
+        p = ASSETS / "brand" / name
+        if not name or not p.exists():
+            return
+        lg = Image.open(p).convert("RGBA")
+        white = Image.new("RGBA", lg.size, (255, 255, 255, 255))
+        white.putalpha(lg.getchannel("A"))
+        self.sprites["logo"], self.sprites["logo_white"] = lg, white
+
     def _tint(self):
-        im = Image.new("RGBA", (W, H), self.color("메인색") + (205,))
-        grad = Image.linear_gradient("L").resize((W, H)).point(lambda v: int(v * 0.45))
-        dark = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-        dark.putalpha(grad)
-        im.alpha_composite(dark)
+        """문구·패널·문의·엔딩 장면 배경: 흐린 사진 위에 밝은 아이보리를 덮음."""
+        base = self.color("배경색", "#F8F2EA")
+        im = Image.new("RGBA", (W, H), base + (212,))
+        glow = Image.radial_gradient("L").resize((W, H)).point(lambda v: int((255 - v) * 0.55))
+        white = Image.new("RGBA", (W, H), (255, 255, 255, 255))
+        white.putalpha(glow)
+        im.alpha_composite(white)
         return im
 
     def _vignette(self, k):
         m = Image.new("L", (W, H), 0)
         ImageDraw.Draw(m).ellipse((-W * 0.35, -H * 0.22, W * 1.35, H * 1.22), fill=255)
         m = m.filter(ImageFilter.GaussianBlur(260)).point(lambda v: int((255 - v) * k))
-        v = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+        v = Image.new("RGBA", (W, H), (90, 60, 40, 255))
         v.putalpha(m)
         return v
 
@@ -241,7 +258,7 @@ class Ctx:
     def _dot(self, r):
         s = r * 6
         m = Image.radial_gradient("L").resize((s, s)).point(lambda v: max(0, 255 - v * 1.25))
-        d = Image.new("RGBA", (s, s), (255, 240, 215, 255))
+        d = Image.new("RGBA", (s, s), self.color("포인트색", "#C2A274") + (255,))
         d.putalpha(m.point(lambda v: int(v * 0.55)))
         return d
 
@@ -338,7 +355,7 @@ def subtitle(frame: Image.Image, t: float, words: list[Word], ctx: Ctx, appear: 
     f = get_font(path, size)
     lh = size * 1.32
     # 줄마다 배경 박스
-    box_col = ctx.color("메인색")
+    box_col = ctx.color("자막상자색", "#FFFFFF")
     for li in range(n):
         ln = [w for w in words if w.line == li]
         x0 = min(w.x - f.getlength(w.text) / 2 for w in ln) - 30
@@ -346,7 +363,7 @@ def subtitle(frame: Image.Image, t: float, words: list[Word], ctx: Ctx, appear: 
         y = ln[0].y
         bx = Image.new("RGBA", (int(x1 - x0), int(lh + 18)), (0, 0, 0, 0))
         ImageDraw.Draw(bx).rounded_rectangle((0, 0, bx.width - 1, bx.height - 1), radius=22,
-                                             fill=box_col + (int(205 * a),))
+                                             fill=box_col + (int(228 * a),))
         frame.alpha_composite(bx, (int(x0), int(y - lh / 2 + 4 + (1 - a) * 20)))
     base, hi = ctx.color("글자색"), ctx.color("강조색")
     mode = ctx.style.get("자막", {}).get("방식", "단어강조")
@@ -381,7 +398,7 @@ def kinetic(frame: Image.Image, t: float, words: list[Word], role: str, ctx: Ctx
         col = key_color if (w.key and not key_box) else color
         boxc = (key_color + (255,)) if (w.key and key_box) else None
         if w.key and key_box:
-            col = ctx.color("메인색")
+            col = (255, 255, 255)
         im = word_image(w.text, path, size, col, not key_box or not w.key, boxc)
         if effect == "팝":
             p = prog(t, start, 0.38)
@@ -436,16 +453,32 @@ def bg_blur(ctx: Ctx, img: int, t: float, dur: float) -> Image.Image:
     return fr
 
 
+def draw_logo(frame, t, ctx, cy, width, white=False, delay=0.05):
+    """로고를 서서히 떠오르게. 로고 파일이 없으면 병원명 글자로 대신."""
+    key = "logo_white" if white else "logo"
+    if key not in ctx.sprites:
+        small_label(frame, t, ctx.brand.get("병원명", ""), ctx, cy, delay=delay,
+                    color=(255, 255, 255) if white else ctx.color("글자색"))
+        return
+    ck = f"_{key}_{width}"
+    if ck not in ctx.sprites:
+        lg = ctx.sprites[key]
+        ctx.sprites[ck] = lg.resize((width, int(lg.height * width / lg.width)), Image.LANCZOS)
+    p = out_cubic(prog(t, delay, 0.6))
+    paste(frame, ctx.sprites[ck], W / 2, cy + 16 * (1 - p), alpha=p)
+
+
 def draw_hook(ctx, sc, t, dur):
     fr = camera(ctx, sc.get("이미지", 0), t, dur, "펀치줌", sc.get("영역"))
-    if "dim" not in ctx.sprites:                          # 글자가 잘 보이도록, 아래로 갈수록 더 어둡게
-        g = Image.linear_gradient("L").resize((W, H)).point(lambda v: int(90 + v * 0.55))
-        dim = Image.new("RGBA", (W, H), (18, 11, 7, 255))
+    if "dim" not in ctx.sprites:                          # 글자가 잘 보이도록 가운데를 살짝 어둡게
+        g = Image.radial_gradient("L").resize((W, H)).point(lambda v: int(150 - v * 0.35))
+        dim = Image.new("RGBA", (W, H), (25, 15, 12, 255))
         dim.putalpha(g)
         ctx.sprites["dim"] = dim
     fr.alpha_composite(ctx.sprites["dim"])
-    small_label(fr, t, ctx.brand.get("병원명", ""), ctx, SAFE["top"] + 90, role="보조")
-    kinetic(fr, t, sc["_words"], "후킹", ctx, H * 0.42, effect="팝", delay=0.12, stagger=0.11, key_box=True)
+    draw_logo(fr, t, ctx, SAFE["top"] + 120, 420, white=True)
+    kinetic(fr, t, sc["_words"], "후킹", ctx, H * 0.50, effect="팝", delay=0.12, stagger=0.11, key_box=True,
+            color=(255, 255, 255))
     overlays(fr, t, ctx, particles=False)
     return fr
 
@@ -484,15 +517,15 @@ def draw_panel(ctx, sc, t, dur):
                                                outline=ctx.color("포인트색") + (255,), width=4)
         sc[key] = card
     card = sc[key]
-    cy = H * 0.40
+    cy = H * 0.45
     p = prog(t, 0.18, 0.5)
     float_y = math.sin(max(0, t - 0.7) * 2.2) * 6
     paste(fr, card, W / 2, cy + 70 * (1 - out_cubic(p)) + float_y, alpha=clamp(p * 2.5), scale=0.86 + 0.14 * out_back(p))
     if sc.get("라벨"):                                     # 카드 위 제목 (명조, 왼쪽부터 드러남)
         if "_label" not in sc:
             sc["_label"] = [Word(t) for t in sc["라벨"].split()]
-        ty = max(SAFE["top"] + 70, cy - card.height / 2 - 20)
-        small_label(fr, t, ctx.brand.get("영문명", ""), ctx, ty - 75, delay=0.05, spacing=True)
+        ty = max(SAFE["top"] + 120, cy - card.height / 2 - 10)
+        draw_logo(fr, t, ctx, ty - 105, 300)
         kinetic(fr, t, sc["_label"], "제목", ctx, ty, effect="마스크", delay=0.1,
                 size=int(ctx.fonts["제목"][1] * 0.62))
     if 0.55 < t:                                            # 카드 위 반짝임
@@ -509,71 +542,71 @@ def draw_text(ctx, sc, t, dur):
     fr = bg_blur(ctx, sc.get("이미지", 0), t, dur)
     path, size = ctx.fonts["본문"]
     words = sc["_words"]
-    effect = sc.get("글자효과", "떠오름")
-    cy = (SAFE["top"] + SAFE["bottom"]) / 2
-    small_label(fr, t, ctx.brand.get("영문명", ""), ctx, cy - 260, delay=0.1, spacing=True)
-    kinetic(fr, t, words, "본문", ctx, cy, effect=effect, delay=0.3)
+    cy = H * 0.50
+    kinetic(fr, t, words, "본문", ctx, cy, effect=sc.get("글자효과", "떠오름"), delay=0.3)
     n = getattr(words[0], "_laid", 1)
-    accent_line(fr, t, cy + size * 1.32 * n / 2 + 40, ctx, delay=0.55)
+    half = size * 1.32 * n / 2
+    draw_logo(fr, t, ctx, cy - half - 170, 340, delay=0.05)
+    accent_line(fr, t, cy + half + 30, ctx, delay=0.55)
     overlays(fr, t, ctx)
     return fr
 
 
 def draw_cta(ctx, sc, t, dur):
     fr = bg_blur(ctx, sc.get("이미지", 0), t, dur)
-    cy = (SAFE["top"] + SAFE["bottom"]) / 2 - 60
-    kinetic(fr, t, sc["_words"], "본문", ctx, cy - 150, effect="떠오름", delay=0.25, size=int(ctx.fonts["본문"][1] * 0.8))
+    draw_logo(fr, t, ctx, H * 0.31, 360, delay=0.05)
+    kinetic(fr, t, sc["_words"], "본문", ctx, H * 0.41, effect="떠오름", delay=0.25,
+            size=int(ctx.fonts["본문"][1] * 0.8))
     phone = ctx.brand.get("연락처", "")
     if phone:
         path, size = ctx.fonts["강조"]
         im = word_image(phone, path, int(size * 1.05), ctx.color("강조색"), True)
         p = out_back(prog(t, 0.55, 0.45))
         pulse = 1 + 0.035 * math.sin(max(0, t - 1.0) * 5.5)
-        paste(fr, im, W / 2, cy + 40, alpha=clamp(p * 2), scale=max(0.01, p * pulse))
+        paste(fr, im, W / 2, H * 0.49, alpha=clamp(p * 2), scale=max(0.01, p * pulse))
     act = ctx.brand.get("행동유도", "")
     if act:                                                 # 버튼 + 위로 가리키는 화살표
         path, size = ctx.fonts["보조"]
-        txt = word_image(act, path, int(size * 1.1), ctx.color("메인색"), False)
+        txt = word_image(act, path, int(size * 1.1), (255, 255, 255), False)
         bw, bh = txt.width + 60, txt.height + 26
         btn = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
         ImageDraw.Draw(btn).rounded_rectangle((0, 0, bw - 1, bh - 1), radius=bh // 2, fill=ctx.color("강조색") + (255,))
         btn.alpha_composite(txt, ((bw - txt.width) // 2, (bh - txt.height) // 2 + 4))
         q = out_cubic(prog(t, 0.95, 0.45))
-        by = cy + 230
+        by = H * 0.60
         paste(fr, btn, W / 2, by + 30 * (1 - q), alpha=q)
         if q > 0.5:
             bob = math.sin(t * 6) * 10
             arrow = Image.new("RGBA", (60, 60), (0, 0, 0, 0))
             ImageDraw.Draw(arrow).polygon([(30, 4), (56, 40), (38, 40), (38, 58), (22, 58), (22, 40), (4, 40)],
-                                          fill=ctx.color("글자색") + (235,))
-            paste(fr, arrow, W / 2, by - bh / 2 - 60 + bob, alpha=q)
+                                          fill=ctx.color("강조색") + (235,))
+            paste(fr, arrow, W / 2, by - bh / 2 - 50 + bob, alpha=q)
     overlays(fr, t, ctx)
     return fr
 
 
 def draw_outro(ctx, sc, t, dur):
     fr = bg_blur(ctx, 0, t, dur)
-    top = SAFE["top"] + 150
-    path, size = ctx.fonts["제목"]
-    name = [Word(ctx.brand.get("병원명", ""))]
-    kinetic(fr, t, name, "제목", ctx, top + 80, effect="마스크", delay=0.1)
-    small_label(fr, t, ctx.brand.get("영문명", ""), ctx, top + 175, delay=0.4, spacing=True)
-    accent_line(fr, t, top + 225, ctx, delay=0.5)
+    if "logo" in ctx.sprites:
+        draw_logo(fr, t, ctx, H * 0.37, 700, delay=0.1)
+    else:
+        kinetic(fr, t, [Word(ctx.brand.get("병원명", ""))], "제목", ctx, H * 0.37, effect="마스크", delay=0.1)
+    accent_line(fr, t, H * 0.445, ctx, delay=0.5)
     pp, ps = ctx.fonts["강조"]
     if ctx.brand.get("연락처"):
         im = word_image(ctx.brand["연락처"], pp, int(ps * 0.78), ctx.color("글자색"), True)
         p = out_cubic(prog(t, 0.6, 0.45))
-        paste(fr, im, W / 2, top + 330 + 20 * (1 - p), alpha=p)
-    small_label(fr, t, ctx.brand.get("주소", ""), ctx, top + 420, delay=0.75)
+        paste(fr, im, W / 2, H * 0.49 + 20 * (1 - p), alpha=p)
+    small_label(fr, t, ctx.brand.get("주소", ""), ctx, H * 0.535, delay=0.75)
     disc = ctx.brand.get("고지문", "")
     lines = [l for l in disc.split("|") if l.strip()]
     for i, ln in enumerate(lines):
         bp, bs = ctx.fonts["보조"]
         im = word_image(ln.strip(), bp, int(bs * 0.82), ctx.color("보조글자색"), True)
         p = out_cubic(prog(t, 0.95 + i * 0.1, 0.4))
-        paste(fr, im, W / 2, SAFE["bottom"] - 170 + i * 46, alpha=p * 0.95)
+        paste(fr, im, W / 2, H * 0.605 + i * 46, alpha=p * 0.95)
     if sc.get("심의번호"):
-        small_label(fr, t, f"의료광고심의 {sc['심의번호']}", ctx, SAFE["bottom"] - 50, delay=1.2)
+        small_label(fr, t, f"의료광고심의 {sc['심의번호']}", ctx, H * 0.605 + len(lines) * 46 + 30, delay=1.2)
     overlays(fr, t, ctx)
     return fr
 

@@ -27,16 +27,19 @@ def _tokens(s: str) -> set[str]:
     return {t for t in re.findall(r"[가-힣A-Za-z0-9.]+", strip_marks(s)) if len(t) >= 2}
 
 
-def _match(line: str, regions: list[dict]) -> dict | None:
-    """대사와 이름이 가장 많이 겹치는 카드 영역."""
+def _match(line: str, regions: list[dict], all_cards: list[dict]) -> dict | None:
+    """대사와 이름이 가장 많이 겹치는 카드 영역. 모든 카드에 공통인 낱말(예: '리프팅')은 구분에 쓰지 않음."""
+    names = [_tokens(c.get("이름", "")) for c in all_cards]
+    common = set.intersection(*names) if len(names) > 1 else set()
     best, score = None, 0
-    words = _tokens(line)
+    words = _tokens(line) - common
     for r in regions:
-        n = len(words & _tokens(r.get("이름", "")))
-        n += sum(1 for w in words for v in _tokens(r.get("이름", "")) if w != v and (w in v or v in w)) * 0.5
+        own = _tokens(r.get("이름", "")) - common
+        n = len(words & own)
+        n += sum(1 for w in words for v in own if w != v and (w in v or v in w)) * 0.5
         if n > score:
             best, score = r, n
-    return best if score >= 1 else None
+    return best if score >= 0.5 else None
 
 
 def plan_scenes(script: dict, analysis: dict, n_images: int) -> list[dict]:
@@ -56,7 +59,7 @@ def plan_scenes(script: dict, analysis: dict, n_images: int) -> list[dict]:
             scenes.append({"종류": "문의", "대사": line, "이미지": 1})
             continue
         free = [c for c in cards if id(c) not in used]
-        card = _match(line, free)
+        card = _match(line, free, cards)
         if card is None and free and i > 0 and len(lines) - i - 1 <= len(free):   # 남은 줄 수만큼 카드가 남았으면 차례로
             card = free[0]
         if card:
