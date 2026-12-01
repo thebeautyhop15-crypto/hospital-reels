@@ -1,208 +1,209 @@
 {
   "주차": "2026-W49",
   "전환길이": 0.42,
-  "길이": 25.02,
+  "길이": 22.925,
   "음성": "실제",
+  "음성엔진": "gemini",
   "장면": [
     {
       "종류": "후킹",
       "words": [
         {
           "text": "눈밑",
-          "start": 0.276,
-          "end": 0.575
+          "start": 0.23,
+          "end": 0.667
         },
         {
           "text": "처짐,",
-          "start": 0.575,
-          "end": 1.393
+          "start": 0.667,
+          "end": 1.323
         },
         {
           "text": "그냥",
-          "start": 1.393,
-          "end": 1.683
+          "start": 1.323,
+          "end": 1.76
         },
         {
           "text": "두시나요?",
-          "start": 1.683,
-          "end": 2.348
+          "start": 1.76,
+          "end": 2.853
         }
       ],
       "voice": "voice_00.mp3",
       "voice_at": 0.18,
-      "voice_len": 2.976,
+      "voice_len": 2.773,
       "start": 0.0,
-      "dur": 3.656
+      "dur": 3.453
     },
     {
       "종류": "문구",
       "words": [
         {
           "text": "시술",
-          "start": 0.416,
-          "end": 0.801
+          "start": 0.37,
+          "end": 0.817
         },
         {
           "text": "시간",
-          "start": 0.801,
-          "end": 1.119
+          "start": 0.817,
+          "end": 1.265
         },
         {
           "text": "5분,",
-          "start": 1.119,
-          "end": 1.97
+          "start": 1.265,
+          "end": 1.936
         },
         {
           "text": "간편한",
-          "start": 1.97,
-          "end": 2.498
+          "start": 1.936,
+          "end": 2.607
         },
         {
           "text": "리프팅",
-          "start": 2.498,
-          "end": 3.171
+          "start": 2.607,
+          "end": 3.278
         }
       ],
       "voice": "voice_01.mp3",
       "voice_at": 0.32,
-      "voice_len": 3.672,
-      "start": 3.236,
-      "dur": 4.492
+      "voice_len": 3.058,
+      "start": 3.033,
+      "dur": 3.878
     },
     {
       "종류": "패널",
       "words": [
         {
           "text": "처진",
-          "start": 0.416,
-          "end": 0.74
+          "start": 0.37,
+          "end": 0.822
         },
         {
           "text": "눈밑을",
-          "start": 0.74,
-          "end": 1.18
+          "start": 0.822,
+          "end": 1.5
         },
         {
           "text": "위한",
-          "start": 1.18,
-          "end": 1.539
+          "start": 1.5,
+          "end": 1.952
         },
         {
           "text": "리프테라",
-          "start": 1.539,
-          "end": 2.118
+          "start": 1.952,
+          "end": 2.856
         },
         {
           "text": "리프팅",
-          "start": 2.118,
-          "end": 2.824
+          "start": 2.856,
+          "end": 3.534
         }
       ],
       "voice": "voice_02.mp3",
       "voice_at": 0.32,
-      "voice_len": 3.312,
-      "start": 7.308,
-      "dur": 4.132
+      "voice_len": 3.314,
+      "start": 6.491,
+      "dur": 4.134
     },
     {
       "종류": "패널",
       "words": [
         {
           "text": "눈가",
-          "start": 0.416,
-          "end": 0.775
+          "start": 0.37,
+          "end": 0.749
         },
         {
           "text": "잔주름을",
-          "start": 0.775,
-          "end": 1.354
+          "start": 0.749,
+          "end": 1.508
         },
         {
           "text": "위한",
-          "start": 1.354,
-          "end": 1.713
+          "start": 1.508,
+          "end": 1.888
         },
         {
           "text": "리프테라",
-          "start": 1.713,
-          "end": 2.291
+          "start": 1.888,
+          "end": 2.646
         },
         {
           "text": "리프팅",
-          "start": 2.291,
-          "end": 3.009
+          "start": 2.646,
+          "end": 3.215
         }
       ],
       "voice": "voice_03.mp3",
       "voice_at": 0.32,
-      "voice_len": 3.504,
-      "start": 11.02,
-      "dur": 4.324
+      "voice_len": 2.995,
+      "start": 10.205,
+      "dur": 3.815
     },
     {
       "종류": "문구",
       "words": [
         {
           "text": "탄력은",
-          "start": 0.416,
-          "end": 0.948
+          "start": 0.37,
+          "end": 1.063
         },
         {
           "text": "다르게,",
-          "start": 0.948,
-          "end": 1.883
+          "start": 1.063,
+          "end": 1.986
         },
         {
           "text": "더",
-          "start": 1.883,
-          "end": 2.108
+          "start": 1.986,
+          "end": 2.217
         },
         {
           "text": "깊이",
-          "start": 2.108,
-          "end": 2.65
+          "start": 2.217,
+          "end": 2.679
         }
       ],
       "voice": "voice_04.mp3",
       "voice_at": 0.32,
-      "voice_len": 3.144,
-      "start": 14.924,
-      "dur": 3.964
+      "voice_len": 2.459,
+      "start": 13.601,
+      "dur": 3.279
     },
     {
       "종류": "문의",
       "words": [
         {
           "text": "상담",
-          "start": 0.416,
-          "end": 0.81
+          "start": 0.37,
+          "end": 0.788
         },
         {
           "text": "및",
-          "start": 0.81,
-          "end": 0.995
+          "start": 0.788,
+          "end": 0.997
         },
         {
           "text": "문의는",
-          "start": 0.995,
-          "end": 1.446
+          "start": 0.997,
+          "end": 1.624
         },
         {
           "text": "더뷰티의원으로",
-          "start": 1.446,
-          "end": 2.453
+          "start": 1.624,
+          "end": 3.086
         }
       ],
       "voice": "voice_05.mp3",
       "voice_at": 0.32,
-      "voice_len": 2.952,
-      "start": 18.468,
-      "dur": 3.772
+      "voice_len": 2.866,
+      "start": 16.46,
+      "dur": 3.686
     },
     {
       "종류": "엔딩",
       "words": [],
-      "start": 21.82,
+      "start": 19.725,
       "dur": 3.2
     }
   ]
