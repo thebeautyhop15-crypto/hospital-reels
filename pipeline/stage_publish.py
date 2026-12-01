@@ -7,11 +7,12 @@ post.yml
   인스타그램 : 발행 결과(게시물 주소·시각) 자동 기록
 
 발행 방식 (Meta 인증 방식에 따라 자동 선택)
-  · IG_USER_ID 가 있으면  graph.facebook.com/{IG_USER_ID}  — 비즈니스 포트폴리오(시스템 사용자 토큰) 또는 페이스북 페이지 연결 방식
-  · 없으면              graph.instagram.com/me           — 인스타그램 로그인 방식
+  · 기본(페이스북 페이지 연결 방식, 시스템 사용자 토큰): graph.facebook.com
+      IG_USER_ID 가 없으면 토큰이 관리하는 페이지에 연결된 인스타그램 계정을 자동으로 찾음
+  · IG_AUTH=instagram : 인스타그램 로그인 방식 토큰 (graph.instagram.com/me)
 영상 주소: PAGES_BASE/05_video/<주차>/reel.mp4 (GitHub Pages 가 켜져 있어야 인스타그램이 가져갈 수 있음)
 
-환경변수: IG_ACCESS_TOKEN(필수), IG_USER_ID(선택), IG_API_VERSION(선택, 기본 v26.0), PAGES_BASE
+환경변수: IG_ACCESS_TOKEN(필수), IG_USER_ID·IG_AUTH·IG_API_VERSION(선택, 기본 v26.0), PAGES_BASE
 """
 from __future__ import annotations
 
@@ -75,6 +76,32 @@ def api(method: str, host: str, path: str, params: dict) -> dict:
         sys.exit(f"인스타그램 API 오류 ({e.code}) {path}\n{e.read().decode(errors='replace')}")
 
 
+def find_account(token: str) -> tuple[str, dict]:
+    """발행할 인스타그램 계정 ID 찾기.
+    IG_AUTH=instagram 이면 인스타그램 로그인 토큰(graph.instagram.com/me),
+    아니면 페이스북 페이지 연결 방식: IG_USER_ID 가 있으면 그것, 없으면 토큰이 관리하는 페이지에 연결된 인스타그램 계정."""
+    global HOST
+    if os.environ.get("IG_AUTH") == "instagram":
+        HOST = "https://graph.instagram.com"
+        me = api("GET", HOST, "me", {"fields": "user_id,username", "access_token": token})
+        return str(me.get("user_id") or me.get("id")), me
+    HOST = "https://graph.facebook.com"
+    ig = os.environ.get("IG_USER_ID")
+    if not ig:
+        pages = api("GET", HOST, "me/accounts",
+                    {"fields": "name,instagram_business_account{id,username}", "access_token": token}).get("data", [])
+        linked = [p["instagram_business_account"] for p in pages if p.get("instagram_business_account")]
+        if not linked:
+            sys.exit("토큰이 관리하는 페이지에 연결된 인스타그램 계정이 없습니다: " + ", ".join(p.get("name", "") for p in pages))
+        ig = linked[0]["id"]
+        print(f"페이지 {[p.get('name') for p in pages]} → 인스타그램 계정 {linked[0].get('username')} ({ig})")
+    me = api("GET", HOST, ig, {"fields": "username", "access_token": token})
+    return ig, me
+
+
+HOST = "https://graph.facebook.com"
+
+
 def url_ok(url: str) -> tuple[bool, str]:
     try:
         with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=30) as r:
@@ -113,10 +140,7 @@ def publish(week: str, check_only: bool = True) -> None:
     token = os.environ.get("IG_ACCESS_TOKEN")
     if not token:
         sys.exit("IG_ACCESS_TOKEN 이 없습니다. GitHub → Settings → Secrets 에 등록하세요.")
-    ig = os.environ.get("IG_USER_ID")
-    host = "https://graph.facebook.com" if ig else "https://graph.instagram.com"
-    me = api("GET", host, ig or "me", {"fields": "username" if ig else "user_id,username", "access_token": token})
-    ig = ig or me.get("user_id") or me.get("id")
+    ig, me = find_account(token)
     text = (post.get("캡션", "") + "\n\n" + " ".join(f"#{t}" for t in post.get("해시태그", []))).strip()[:2200]
     print(f"계정: @{me.get('username')} ({ig})\n영상: {video_url}\n--- 캡션 ---\n{text}\n------------")
     if problems:
@@ -125,11 +149,11 @@ def publish(week: str, check_only: bool = True) -> None:
     if check_only:
         print("[점검 완료] 조건 충족 — 점검 모드라 발행하지 않음")
         return
-    c = api("POST", host, f"{ig}/media", {"media_type": "REELS", "video_url": video_url, "cover_url": cover_url,
+    c = api("POST", HOST, f"{ig}/media", {"media_type": "REELS", "video_url": video_url, "cover_url": cover_url,
                                            "caption": text, "share_to_feed": "true", "access_token": token})
     for i in range(15):
         time.sleep(30 if i == 0 else 60)
-        st = api("GET", host, c["id"], {"fields": "status_code,status", "access_token": token})
+        st = api("GET", HOST, c["id"], {"fields": "status_code,status", "access_token": token})
         print(f"  처리 상태: {st.get('status_code')}")
         if st.get("status_code") == "FINISHED":
             break
@@ -137,8 +161,8 @@ def publish(week: str, check_only: bool = True) -> None:
             sys.exit(f"영상 처리 실패: {st}")
     else:
         sys.exit("15분 안에 처리가 끝나지 않았습니다. 다음 실행에서 다시 시도합니다.")
-    mid = api("POST", host, f"{ig}/media_publish", {"creation_id": c["id"], "access_token": token})["id"]
-    info = api("GET", host, mid, {"fields": "permalink,timestamp", "access_token": token})
+    mid = api("POST", HOST, f"{ig}/media_publish", {"creation_id": c["id"], "access_token": token})["id"]
+    info = api("GET", HOST, mid, {"fields": "permalink,timestamp", "access_token": token})
     post["상태"] = "발행완료"
     post["인스타그램"] = {"게시물": info.get("permalink"), "media_id": mid, "계정": me.get("username"),
                      "발행시각": dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(timespec="seconds")}
