@@ -1,6 +1,6 @@
 """4단계 음향 — 시나리오의 대사를 음성으로 만들고, 장면 시간표와 최종 믹스를 만듦 → 04_audio/<주차>/
 
-  voice_XX.mp3   장면별 음성 (Edge TTS, 단어 시점 포함)
+  voice_XX.mp3   장면별 음성 (Gemini TTS 또는 Edge TTS — pipeline/tts.py)
   timeline.json  장면별 시작·길이와 단어별 말하는 시점 (영상 단계가 자막 강조에 사용)
   bgm.wav        직접 합성한 배경음 (저작권 걱정 없음) — config/style.yml '배경음'에 파일명을 쓰면 assets/bgm/ 파일 사용
   mix.m4a        음성 + 배경음(음성 나올 때 자동으로 작아짐) + 효과음, 음량 -14 LUFS 로 맞춤
@@ -9,47 +9,32 @@
 """
 from __future__ import annotations
 
-import asyncio
 import os
 
 import synth
+import tts
 from common import (ASSETS, AUDIO, SCENARIO, brand, duration, fingerprint, log, mark, run, save_json, stage_done,
                     strip_marks, style, load_json, CONFIG)
 
 LEAD = 0.32          # 장면 시작 후 말 시작까지
 TAIL = 0.5           # 말 끝난 뒤 여유
 MIN = {"후킹": 2.3, "문의": 3.4, "엔딩": 3.2}
-TICK = 1e7           # Edge TTS 시간 단위(100ns)
 
 
-async def _tts(text: str, path, voice: str, rate: str) -> list[dict]:
-    import edge_tts
-    com = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
-    bounds = []
-    with open(path, "wb") as f:
-        async for ch in com.stream():
-            if ch["type"] == "audio":
-                f.write(ch["data"])
-            elif ch["type"] == "WordBoundary":
-                bounds.append({"text": ch["text"], "start": ch["offset"] / TICK,
-                               "end": (ch["offset"] + ch["duration"]) / TICK})
-    return bounds
-
-
-def speak(text: str, path, b: dict) -> tuple[float, list[dict], bool]:
-    """→ (길이, 단어시점, 실제음성여부)"""
+def speak(text: str, path, b: dict) -> tuple[float, list[dict], str]:
+    """→ (길이, 단어시점, 엔진: gemini|edge|예상)"""
     try:
-        bounds = asyncio.run(_tts(text, path, b.get("음성", "ko-KR-SunHiNeural"), b.get("말하기속도", "+0%")))
+        bounds, engine = tts.synthesize(text, path, b)
         if path.stat().st_size < 1000:
             raise RuntimeError("빈 음성")
-        return duration(path), bounds, True
+        return duration(path), bounds, engine
     except Exception as e:                                   # noqa: BLE001
         if os.environ.get("REQUIRE_TTS"):
             raise SystemExit(f"음성 생성 실패: {e}")
         est = 0.35 + len(text.replace(" ", "")) * 0.155
         run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{est:.2f}",
              "-c:a", "libmp3lame", str(path)])
-        return est, [], False
+        return est, [], "예상"
 
 
 def align(display: list[str], bounds: list[dict], total: float) -> list[tuple[float, float]]:
@@ -105,31 +90,39 @@ def build(week: str, scenes: list[dict]) -> dict:
         if tl.get("음성") == "실제" or not _tts_possible():
             return tl
     T = float(st.get("효과", {}).get("전환길이", 0.42))
-    items, start, real = [], 0.0, True
-    for i, sc in enumerate(scenes):
-        text = sc.get("대사", "")
-        item = {"종류": sc["종류"], "words": []}
-        if text:
-            v = out / f"voice_{i:02d}.mp3"
-            vd, bounds, ok = speak(strip_marks(text), v, b)
-            real &= ok
-            lead = 0.18 if sc["종류"] == "후킹" else LEAD
-            dur = max(MIN.get(sc["종류"], 2.6), lead + vd + TAIL)
-            times = align(display_words(text), bounds, vd)
-            item.update(voice=v.name, voice_at=lead, voice_len=round(vd, 3),
-                        words=[{"text": w, "start": round(lead + s, 3), "end": round(lead + e, 3)}
-                               for w, (s, e) in zip(display_words(text), times)])
-        else:
-            dur = MIN.get(sc["종류"], 2.6)
-        item.update(start=round(start, 3), dur=round(dur, 3))
-        items.append(item)
-        start += dur - T
+    b = dict(b)
+    while True:                                          # 엔진이 중간에 바뀌면(Gemini 실패) 처음부터 같은 엔진으로 다시
+        items, start, engines = [], 0.0, set()
+        for i, sc in enumerate(scenes):
+            text = sc.get("대사", "")
+            item = {"종류": sc["종류"], "words": []}
+            if text:
+                v = out / f"voice_{i:02d}.mp3"
+                vd, bounds, engine = speak(strip_marks(text), v, b)
+                engines.add(engine)
+                lead = 0.18 if sc["종류"] == "후킹" else LEAD
+                dur = max(MIN.get(sc["종류"], 2.6), lead + vd + TAIL)
+                times = align(display_words(text), bounds, vd)
+                item.update(voice=v.name, voice_at=lead, voice_len=round(vd, 3),
+                            words=[{"text": w, "start": round(lead + s, 3), "end": round(lead + e, 3)}
+                                   for w, (s, e) in zip(display_words(text), times)])
+            else:
+                dur = MIN.get(sc["종류"], 2.6)
+            item.update(start=round(start, 3), dur=round(dur, 3))
+            items.append(item)
+            start += dur - T
+        if len(engines - {"예상"}) <= 1 or b.get("음성엔진") == "edge":
+            break
+        log("음성 엔진이 섞여서 Edge TTS 로 통일합니다.")
+        b["음성엔진"] = "edge"
+    real = "예상" not in engines
     total = round(start + T, 3)
-    tl = {"주차": week, "전환길이": T, "길이": total, "음성": "실제" if real else "예상", "장면": items}
+    tl = {"주차": week, "전환길이": T, "길이": total, "음성": "실제" if real else "예상",
+          "음성엔진": "+".join(sorted(engines)), "장면": items}
     mix(out, items, total, T, st, week)
     save_json(tl_path, tl)
     mark(week, "audio", fp, 길이=total, 음성=tl["음성"])
-    log(f"음향 {total:.1f}초 (음성 {tl['음성']}) → {out.relative_to(AUDIO.parent)}")
+    log(f"음향 {total:.1f}초 (음성 {tl['음성']}, {tl['음성엔진']}) → {out.relative_to(AUDIO.parent)}")
     return tl
 
 

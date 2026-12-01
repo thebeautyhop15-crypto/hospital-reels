@@ -30,6 +30,10 @@ on:
         description: "결과를 저장소에 저장(커밋). 끄면 시험 실행 — 결과는 Artifacts 에서만 받기"
         type: boolean
         default: true
+      voice_samples:
+        description: "음성 비교 샘플만 만들기 (logs/voice_samples)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -56,10 +60,18 @@ jobs:
           sudo apt-get install -y -qq ffmpeg
           pip install -q pyyaml edge-tts pillow numpy
 
+      - name: 음성 비교 샘플
+        if: github.event.inputs.voice_samples == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python pipeline/voice_samples.py
+
       - name: 제작 (기획 → 대본 → 시나리오 → 음향 → 영상 → 품질점검)
+        if: github.event.inputs.voice_samples != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL }}
           REQUIRE_TTS: "1"
         run: |
           python pipeline/run.py \
