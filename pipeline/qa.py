@@ -67,7 +67,7 @@ def check(path: Path, real_voice: bool = True) -> bool:
         ("영상 코덱 H.264", v["codec_name"] == "h264", v["codec_name"]),
         ("음성 코덱 AAC", bool(a) and a["codec_name"] == "aac", a["codec_name"] if a else "없음"),
         ("길이 4~90초", 4 <= dur <= 90, f"{dur:.1f}초"),
-        ("실제 음성 사용", real_voice, "Edge TTS" if real_voice else "음성 서비스 연결 안 됨 — 예상 길이 무음"),
+        ("실제 음성 사용", real_voice, "실제 음성(Gemini 또는 Edge)" if real_voice else "음성 서비스 연결 안 됨 — 예상 길이 무음"),
         ("음량 -16~-12 LUFS", -16 <= lufs <= -12 or not real_voice, f"{lufs:.1f} LUFS, 최고 {peak:.1f}dB"),
         ("파일 크기 100MB 이하", size < 100 * 1024 * 1024, f"{size / 1e6:.1f}MB"),
     ]
