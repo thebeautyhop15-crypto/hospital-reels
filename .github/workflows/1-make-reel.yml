@@ -50,6 +50,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: 최신 상태로 맞추기 (앞선 실행이 저장한 결과 반영)
+        run: git pull --ff-only origin main || true
+
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
