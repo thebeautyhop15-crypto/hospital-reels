@@ -56,8 +56,9 @@ jobs:
 
       - name: 도구 설치 (FFmpeg, Edge TTS, 이미지 처리)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          # 패키지 목록 갱신(apt-get update)이 가끔 10분 넘게 걸려, 먼저 갱신 없이 설치 시도
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg || \
+            (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
           pip install -q pyyaml edge-tts pillow numpy
 
       - name: 음성 비교 샘플

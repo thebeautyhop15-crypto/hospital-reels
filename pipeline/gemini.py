@@ -1,6 +1,6 @@
 """Gemini API (무료 등급) — 글·사진을 함께 보내고 JSON 으로 답을 받음.
 
-환경변수: GEMINI_API_KEY (필수), GEMINI_MODEL (선택, 기본 gemini-2.5-flash)
+환경변수: GEMINI_API_KEY (필수), GEMINI_MODEL (선택, 기본 gemini-3.5-flash-lite — 2026-12 gemini-2.5-flash 신규 사용 중단 안내에 따라 변경)
 무료 등급은 입력이 Google 제품 개선에 쓰일 수 있으므로 환자 개인정보는 보내지 마세요.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ def available() -> bool:
 
 def ask_json(prompt: str, images: list[Path] | None = None, retries: int = 3) -> dict:
     key = os.environ["GEMINI_API_KEY"]
-    model = os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash"
+    model = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
     parts = [{"text": prompt}]
     for p in images or []:
         parts.append({"inline_data": {"mime_type": MIME.get(p.suffix.lower(), "image/png"),

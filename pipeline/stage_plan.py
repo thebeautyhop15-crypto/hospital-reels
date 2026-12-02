@@ -9,7 +9,7 @@ from __future__ import annotations
 import shutil
 
 import gemini
-from common import (IMG_EXT, INBOX, PLAN, brand, fingerprint, images, load_json, log, mark,
+from common import (IMG_EXT, INBOX, PLAN, brand, fingerprint, images, load_json, load_yaml, log, mark,
                     next_free_week, save_json, save_yaml, stage_done)
 
 PROMPT = """당신은 병원 마케팅 디자이너입니다. 첨부한 병원 홍보 이미지(포스터·사진)를 꼼꼼히 읽고 JSON 으로만 답하세요.
@@ -64,6 +64,8 @@ def analyze(week: str, use_ai: bool = True) -> dict:
     if not imgs:
         raise SystemExit(f"{week}: 사진이 없습니다 ({src})")
     old = load_json(out, {})
+    if old.get("AI실패") and use_ai and gemini.available():
+        old = {}                                        # 지난번 AI 분석 실패 → 다시 시도
     if old and (not use_ai or old.get("수동")):
         data = old                                      # 사람이 확인한 분석('수동': true)은 AI 가 덮어쓰지 않음
     elif use_ai and gemini.available():
@@ -71,8 +73,8 @@ def analyze(week: str, use_ai: bool = True) -> dict:
         try:
             data = gemini.ask_json(PROMPT, imgs)
         except RuntimeError as e:
-            log(f"사진 분석 실패 → 기본 연출로 진행: {e}")
-            data = {"병원명": brand().get("병원명", ""), "시술명": "", "핵심내용": [], "영역": []}
+            log(f"⚠ 사진 분석 실패 → 기본 연출로 진행(다음 실행 때 다시 시도): {e}")
+            data = {"병원명": brand().get("병원명", ""), "시술명": "", "핵심내용": [], "영역": [], "AI실패": True}
         for r in data.get("영역", []):
             b = r.pop("box_2d", None)
             if b and len(b) == 4:
@@ -84,8 +86,12 @@ def analyze(week: str, use_ai: bool = True) -> dict:
         data = old or {"병원명": brand().get("병원명", ""), "시술명": "", "핵심내용": [], "영역": []}
     data["이미지수"] = len(imgs)
     save_json(out, data)
+    bp = PLAN / week / "brief.yml"
+    if bp.exists() and load_yaml(bp).get("자동작성") == "기본틀" and not data.get("AI실패"):
+        bp.unlink()                                     # AI 실패 때 만든 빈 기획서는 새 분석으로 다시 작성
     make_brief(week, data)
-    mark(week, "plan", fp, 이미지=[p.name for p in imgs])
+    if not data.get("AI실패"):                           # 실패한 분석은 완료로 기록하지 않음 → 다음 실행 때 재시도
+        mark(week, "plan", fp, 이미지=[p.name for p in imgs])
     return data
 
 
@@ -104,4 +110,5 @@ def make_brief(week: str, a: dict) -> None:
         "심의번호": "",
         "해시태그": [],
         "참고": "가격 표기가 있는 포스터입니다 — 의료광고 심의 확인 필요" if a.get("가격표기") else "",
+        **({"자동작성": "기본틀"} if a.get("AI실패") else {}),
     }, f"# {week} 기획서 — 사진 분석으로 자동 작성. 고치면 다음 단계가 이 내용을 사용합니다.")

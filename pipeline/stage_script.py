@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import gemini
-from common import PLAN, SCRIPT, brand, fingerprint, load_json, load_yaml, log, mark
+from common import PLAN, SCRIPT, brand, fingerprint, load_json, load_yaml, log, mark, parse_script
 
 RULES = """[의료광고 주의 — 반드시 지킬 것]
 - 효과 보장·단정 금지 (100%, 완벽, 확실히, 부작용 없음, 즉시 효과 등)
@@ -38,7 +38,7 @@ PROMPT = """당신은 한국 병원 인스타그램 릴스(20~30초)의 카피�
 
 TEMPLATE = """---
 상태: 초안        # 검수 후 '승인'으로 바꾸면 확정 영상이 만들어지고 발행 대기열에 오릅니다
-검수자: ""
+검수자: ""{basic}
 시술명: "{시술명}"
 ---
 
@@ -78,9 +78,15 @@ def write(week: str, use_ai: bool = True) -> None:
     brief = load_yaml(PLAN / week / "brief.yml")
     fp = fingerprint(PLAN / week / "analysis.json", PLAN / week / "brief.yml")
     if out.exists():
-        mark(week, "script", fp, 비고="기존 대본 유지")
-        return
-    if use_ai and gemini.available():
+        meta = parse_script(out)["meta"]
+        retry = meta.get("자동작성") == "기본틀" and use_ai and gemini.available() and not a.get("AI실패") \
+            and str(meta.get("상태", "")).strip() != "승인"
+        if not retry:
+            mark(week, "script", fp, 비고="기존 대본 유지")
+            return
+        log("지난번 AI 실패로 만든 기본 대본 → AI로 다시 작성")
+    basic = False
+    if use_ai and gemini.available() and not a.get("AI실패"):
         log("후킹·대본 작성 중 (Gemini)…")
         b = brand()
         try:
@@ -88,15 +94,16 @@ def write(week: str, use_ai: bool = True) -> None:
                                               한줄소개=brief.get("한줄소개", ""), 핵심내용=brief.get("핵심내용", []),
                                               포스터문구=a.get("포스터문구", [])))
         except RuntimeError as e:
-            log(f"대본 자동 작성 실패 → 기본 틀로 작성: {e}")
-            d = fallback(a, brief)
+            log(f"⚠ 대본 자동 작성 실패 → 기본 틀로 작성(다음 실행 때 다시 시도): {e}")
+            d, basic = fallback(a, brief), True
     else:
-        d = fallback(a, brief)
+        d, basic = fallback(a, brief), True
     hooks = d.get("후킹후보") or [{"문구": ""}]
     pick = min(int(d.get("추천후킹", 0) or 0), len(hooks) - 1)
     alts = "\n".join(f"> 후보({h.get('방식', '')}): {h.get('문구', '')}" for i, h in enumerate(hooks) if i != pick)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(TEMPLATE.format(
+        basic="\n자동작성: 기본틀   # AI 작성 실패 — 다음 실행 때 AI로 다시 작성됩니다(직접 고쳤다면 이 줄을 지우세요)" if basic else "",
         시술명=brief.get("시술명", ""), hook=hooks[pick].get("문구", ""),
         alts=("# 다른 후보 — 바꾸려면 위 '- ' 줄의 문구와 교체\n" + alts) if alts else "",
         lines="\n".join(f"- {l}" for l in d.get("나레이션", [])),
