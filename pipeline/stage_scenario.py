@@ -65,7 +65,7 @@ def plan_scenes(script: dict, analysis: dict, n_images: int) -> list[dict]:
         if card:
             used.add(id(card))
             scenes.append({"종류": "패널", "대사": line, "이미지": card.get("이미지", 1), "영역": card["box"],
-                           "라벨": card.get("이름", "")})
+                           "라벨": re.sub(r"\s*(카드|영역|박스)$", "", card.get("이름", ""))})
         elif i == 0:
             sc = {"종류": "포스터", "대사": line, "이미지": 1, "움직임": "줌인"}
             if title:
