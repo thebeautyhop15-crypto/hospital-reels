@@ -15,6 +15,7 @@ on:
       - "config/**"
       - "assets/**"
       - "pipeline/**"
+      - ".github/workflows/1-make-reel.yml"
   schedule:
     - cron: "47 23 * * 0"
   workflow_dispatch:
