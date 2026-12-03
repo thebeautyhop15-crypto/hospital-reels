@@ -20,7 +20,7 @@ TICK = 1e7           # Edge TTS 시간 단위(100ns)
 
 
 # ---------------------------------------------------------------- Gemini TTS
-def gemini(text: str, path: Path, voice: str, style: str, retries: int = 4) -> None:
+def gemini(text: str, path: Path, voice: str, style: str, retries: int = 4, speed: float = 1.0) -> None:
     key = os.environ["GEMINI_API_KEY"]
     model = os.environ.get("GEMINI_TTS_MODEL") or "gemini-2.5-flash-preview-tts"
     prompt = f"{style}\n\n{text}" if style else text
@@ -47,7 +47,7 @@ def gemini(text: str, path: Path, voice: str, style: str, retries: int = 4) -> N
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-",
                             "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,"
                                    "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,"
-                                   "areverse",
+                                   "areverse" + (f",atempo={speed:.3f}" if abs(speed - 1) > 0.001 else ""),
                             "-c:a", "libmp3lame", "-q:a", "2", str(path)], input=pcm, check=True)
             return
         except urllib.error.HTTPError as e:
@@ -88,7 +88,8 @@ def synthesize(text: str, path: Path, b: dict) -> tuple[list[dict], str]:
     engine = str(b.get("음성엔진", "edge")).lower()
     if engine == "gemini" and os.environ.get("GEMINI_API_KEY"):
         try:
-            gemini(text, path, b.get("제미나이음성", "Sulafat"), b.get("말투", ""))
+            gemini(text, path, b.get("제미나이음성", "Sulafat"), b.get("말투", ""),
+                   speed=float(b.get("제미나이속도", 1.0)))
             return [], "gemini"
         except Exception as e:                                # noqa: BLE001
             print(f"  Gemini TTS 실패 → Edge TTS 로 대신: {e}")

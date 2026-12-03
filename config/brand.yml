@@ -25,10 +25,11 @@
 #   음성엔진: gemini (자연스러운 억양, 말투 지시 가능) | edge (무료, 기계적인 억양)  — gemini 실패 시 자동으로 edge
 #   제미나이음성: Sulafat(따뜻함) Achernar(부드러움) Vindemiatrix(온화함) Aoede(산뜻함) Kore(단단함) 등
 음성엔진: "gemini"
-제미나이음성: "Sulafat"
+제미나이음성: "Achernar"       # 12/3 사용자 선택(샘플 2번)
+제미나이속도: 1.15            # gemini 용 배속 (1.0 = 원래 속도, 12/3 사용자 "너무 느리다")
 말투: "피부과 상담실장이 고객에게 안내하듯 따뜻하고 차분하게, 자연스러운 한국어 억양으로 또박또박 말해 주세요. 과장된 광고 말투는 피하세요. 다음 문장만 읽으세요:"
 음성: "ko-KR-SunHiNeural"     # edge 용: ko-KR-SunHiNeural(여성) / ko-KR-InJoonNeural(남성)
-말하기속도: "+0%"             # edge 용
+말하기속도: "+15%"            # edge 용
 
 # assets/brand/ 에 넣은 파일명 (없으면 비워두기)
 로고파일: "logo.png"    # 투명 배경 PNG. 지금 파일은 W49 포스터에서 추출한 것 — 원본 로고 파일을 받으면 교체
