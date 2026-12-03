@@ -118,7 +118,8 @@ def build(week: str, scenes: list[dict]) -> dict:
     real = "예상" not in engines
     total = round(start + T, 3)
     tl = {"주차": week, "전환길이": T, "길이": total, "음성": "실제" if real else "예상",
-          "음성엔진": "+".join(sorted(engines)), "장면": items}
+          "음성엔진": "+".join(sorted(engines)),
+          **({"제미나이실패사유": tts.LAST_ERROR[0]} if tts.LAST_ERROR else {}), "장면": items}
     mix(out, items, total, T, st, week)
     save_json(tl_path, tl)
     mark(week, "audio", fp, 길이=total, 음성=tl["음성"])

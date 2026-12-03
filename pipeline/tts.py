@@ -80,6 +80,9 @@ def edge(text: str, path: Path, voice: str, rate: str) -> list[dict]:
     return asyncio.run(_edge(text, path, voice, rate))
 
 
+LAST_ERROR: list[str] = []
+
+
 def synthesize(text: str, path: Path, b: dict) -> tuple[list[dict], str]:
     """→ (단어 시점 목록, 사용한 엔진). 실패하면 예외."""
     engine = str(b.get("음성엔진", "edge")).lower()
@@ -89,4 +92,5 @@ def synthesize(text: str, path: Path, b: dict) -> tuple[list[dict], str]:
             return [], "gemini"
         except Exception as e:                                # noqa: BLE001
             print(f"  Gemini TTS 실패 → Edge TTS 로 대신: {e}")
+            LAST_ERROR.append(str(e)[:300])
     return edge(text, path, b.get("음성", "ko-KR-SunHiNeural"), b.get("말하기속도", "+0%")), "edge"
