@@ -1,5 +1,5 @@
 # 발행 대기열 — 설명은 pipeline/stage_publish.py 맨 위 참고
-상태: 대기
+상태: 발행완료
 예약일: ''
 영상: 05_video/2026-W51/reel.mp4
 표지: 05_video/2026-W51/cover.jpg
@@ -27,4 +27,8 @@
 - 피부과
 - 리프팅
 - 탄력관리
-인스타그램: {}
+인스타그램:
+  게시물: https://www.instagram.com/reel/DgpJfdJuHjq/
+  media_id: '18102126662673898'
+  계정: yangsanpibu
+  발행시각: '2026-12-07T18:51:45+09:00'
