@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>더뷰티 릴스 만들기</title>
+<meta name="theme-color" content="#8E3A44">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="더뷰티 릴스">
+<style>
+:root{--bg:#F8F2EA;--card:#FFFFFF;--text:#3A2A22;--sub:#8C7463;--accent:#8E3A44;--gold:#C2A274;--line:#E8DCCD;--ok:#3F7A4E;--warn:#B07A1F;--err:#B03A3A}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+header img{height:34px}
+header h1{font-size:17px;margin:0;font-weight:700;flex:1}
+nav{display:flex;gap:4px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:55px;z-index:4;overflow-x:auto}
+nav button{flex:1;min-width:76px;border:0;background:transparent;color:var(--sub);padding:8px 6px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--accent);color:#fff}
+main{max-width:720px;margin:0 auto;padding:16px 14px calc(40px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 10px}
+.muted{color:var(--sub);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.gold{background:var(--gold);color:#fff}
+.btn.small{padding:8px 12px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.full{width:100%}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 6px}
+input[type=text],input[type=password],textarea,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:#fff;color:var(--text);font-family:inherit}
+textarea{min-height:420px;font-size:15px;line-height:1.6}
+.drop{border:2px dashed var(--gold);border-radius:16px;padding:28px 14px;text-align:center;background:#FFFCF8;cursor:pointer}
+.drop strong{display:block;font-size:18px;margin-bottom:4px;color:var(--accent)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:12px}
+.thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;background:#EFE6DA;color:var(--sub)}
+.badge.ok{background:#E3F0E6;color:var(--ok)}.badge.warn{background:#F6EBD5;color:var(--warn)}.badge.err{background:#F5DEDE;color:var(--err)}.badge.run{background:#F1E2E4;color:var(--accent)}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer}
+.item img{width:58px;height:78px;object-fit:cover;border-radius:8px;background:#EFE6DA}
+.item .t{font-weight:700}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+video{width:100%;max-height:72vh;background:#000;border-radius:14px}
+.msg{padding:12px 14px;border-radius:12px;margin:10px 0;font-size:15px}
+.msg.ok{background:#E3F0E6;color:var(--ok)}.msg.err{background:#F5DEDE;color:var(--err)}.msg.info{background:#F1E9DE;color:var(--text)}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(58,42,34,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.modal .card{max-width:420px;width:100%;margin:0}
+ol.guide{padding-left:20px;margin:6px 0}
+ol.guide li{margin:6px 0}
+code{background:#F1E9DE;padding:1px 6px;border-radius:6px;font-size:14px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+pre.cap{white-space:pre-wrap;background:#FFFCF8;border:1px solid var(--line);border-radius:12px;padding:12px;font-family:inherit;font-size:15px;margin:0}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <h1>더뷰티 릴스 만들기</h1>
+  <button class="btn ghost small" onclick="show('settings')" aria-label="설정">설정</button>
+</header>
+<nav>
+  <button data-tab="upload" class="on" onclick="show('upload')">① 사진 올리기</button>
+  <button data-tab="list" onclick="show('list')">② 검수·발행</button>
+  <button data-tab="runs" onclick="show('runs')">진행 상황</button>
+</nav>
+<main>
+  <div id="needToken" class="msg info hide">처음 한 번 <b>설정</b>에서 연결 열쇠(토큰)를 넣어야 사진 올리기·승인·발행을 할 수 있습니다. <a href="#" onclick="show('settings');return false">설정 열기</a></div>
+
+  <!-- ① 사진 올리기 -->
+  <section id="tab-upload">
+    <div class="card">
+      <h2>포스터 사진 올리기</h2>
+      <div class="drop" id="drop" onclick="document.getElementById('file').click()">
+        <strong>여기를 눌러 사진 선택</strong>
+        <span class="muted">시술 포스터 1장 이상 · JPG, PNG, 휴대폰 사진 모두 가능</span>
+      </div>
+      <input type="file" id="file" accept="image/*" multiple class="hide">
+      <div class="thumbs" id="thumbs"></div>
+      <label for="week">주차</label>
+      <select id="week"></select>
+      <p class="muted">‘자동’이면 아직 비어 있는 다음 주차로 만들어집니다. 환자 얼굴 등 개인정보가 담긴 사진은 올리지 마세요.</p>
+      <button class="btn full" id="uploadBtn" disabled onclick="upload()">올리고 릴스 만들기 시작</button>
+      <div id="uploadMsg"></div>
+    </div>
+    <div class="card">
+      <h2>이렇게 진행됩니다</h2>
+      <ol class="guide">
+        <li>사진을 올리면 AI가 포스터를 읽고 대본·음성·영상을 만듭니다 (약 5~15분)</li>
+        <li><b>② 검수·발행</b>에서 미리보기를 보고, 필요하면 대본을 고칩니다</li>
+        <li><b>승인</b>을 누르면 확정 영상이 만들어집니다</li>
+        <li><b>인스타그램에 발행</b>을 누르면 @yangsanpibu에 올라갑니다</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ② 주차 목록 -->
+  <section id="tab-list" class="hide">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">만든 릴스</h2><button class="btn ghost small" onclick="loadWeeks()">새로고침</button></div>
+      <div class="list" id="weeks" style="margin-top:12px"><span class="muted">불러오는 중…</span></div>
+    </div>
+  </section>
+
+  <!-- 주차 상세 -->
+  <section id="tab-week" class="hide">
+    <button class="btn ghost small" onclick="show('list')">← 목록</button>
+    <div class="card" style="margin-top:12px">
+      <div class="row" style="justify-content:space-between"><h2 id="wTitle" style="margin:0"></h2><span id="wBadges"></span></div>
+      <p class="muted" id="wName"></p>
+      <video id="wVideo" controls playsinline preload="metadata"></video>
+      <p class="muted" id="wVideoNote"></p>
+    </div>
+    <div class="card" id="wPublishCard">
+      <h2>승인·발행</h2>
+      <div id="wPublishState"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="approveBtn" onclick="approve()">승인 (확정 영상 만들기)</button>
+        <button class="btn gold" id="publishBtn" onclick="publish(true)">인스타그램에 발행</button>
+        <button class="btn ghost small" id="checkBtn" onclick="publish(false)">발행 점검만</button>
+      </div>
+      <div id="wMsg"></div>
+    </div>
+    <div class="card">
+      <h2>대본 고치기</h2>
+      <p class="muted">‘- ’로 시작하는 줄이 화면·음성에 나옵니다. <b>단어</b>를 **단어**처럼 감싸면 강조됩니다. 소리 내어 읽어 보고 어색한 문장은 고쳐 주세요. 저장하면 영상이 다시 만들어집니다.</p>
+      <textarea id="wScript" spellcheck="false"></textarea>
+      <button class="btn full" style="margin-top:10px" onclick="saveScript()">대본 저장하고 영상 다시 만들기</button>
+    </div>
+  </section>
+
+  <!-- 진행 상황 -->
+  <section id="tab-runs" class="hide">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">작업 진행 상황</h2><button class="btn ghost small" onclick="loadRuns()">새로고침</button></div>
+      <div class="list" id="runs" style="margin-top:12px"></div>
+      <p class="muted">진행 중인 작업이 있으면 20초마다 자동으로 새로고침합니다.</p>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="tab-settings" class="hide">
+    <div class="card">
+      <h2>연결 열쇠(토큰) 설정</h2>
+      <p class="muted">이 앱은 GitHub 저장소 <code>hospital-reels</code>에 사진을 올리고 작업을 시작합니다. 그러려면 이 기기에 한 번만 GitHub 토큰을 넣어 주세요. 토큰은 <b>이 기기의 브라우저에만</b> 저장되고 다른 곳으로 보내지 않습니다.</p>
+      <ol class="guide">
+        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기 페이지</a>를 엽니다 (thebeautyhop15-crypto 계정으로 로그인)</li>
+        <li>Token name: <code>reels-app</code>, Expiration: 원하는 기간 (예: 1년)</li>
+        <li>Repository access: <b>Only select repositories</b> → <code>hospital-reels</code></li>
+        <li>Permissions → Repository permissions: <b>Contents</b> = Read and write, <b>Actions</b> = Read and write</li>
+        <li><b>Generate token</b>을 누르고 나온 값을 복사해 아래에 붙여 넣습니다</li>
+      </ol>
+      <label for="token">토큰</label>
+      <input type="password" id="token" autocomplete="off" placeholder="github_pat_로 시작하는 값">
+      <div class="row" style="margin-top:10px">
+        <button class="btn" onclick="saveToken()">저장하고 연결 확인</button>
+        <button class="btn ghost" onclick="clearToken()">이 기기에서 지우기</button>
+      </div>
+      <div id="tokenMsg"></div>
+    </div>
+    <div class="card">
+      <h2>휴대폰에 앱으로 설치</h2>
+      <p class="muted">아이폰: Safari 공유 버튼 → ‘홈 화면에 추가’ · 안드로이드: Chrome 메뉴(⋮) → ‘앱 설치’ 또는 ‘홈 화면에 추가’</p>
+    </div>
+  </section>
+</main>
+
+<div class="modal hide" id="modal"><div class="card"><h2 id="mTitle"></h2><p id="mBody"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" id="mNo">취소</button><button class="btn" id="mYes">확인</button></div></div></div>
+
+<script>
+const OWNER = "thebeautyhop15-crypto", REPO = "hospital-reels", BRANCH = "main";
+const API = "https://api.github.com", RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/`;
+const PAGES = `https://${OWNER}.github.io/${REPO}/`;
+const PREVIEW = (w) => `https://github.com/${OWNER}/${REPO}/releases/download/previews/${w}.mp4`;
+const $ = (id) => document.getElementById(id);
+let files = [], cur = null, runTimer = null;
+
+// ---------- 저장(이 기기) ----------
+function getToken() { try { return localStorage.getItem("reels_gh_token") || ""; } catch { return ""; } }
+function setToken(v) { try { v ? localStorage.setItem("reels_gh_token", v) : localStorage.removeItem("reels_gh_token"); } catch {} }
+
+// ---------- GitHub ----------
+async function gh(path, opt = {}) {
+  const headers = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opt.headers || {}) };
+  const t = getToken(); if (t) headers.Authorization = "Bearer " + t;
+  const r = await fetch(API + path, { ...opt, headers, cache: "no-store" });
+  if (r.status === 204) return null;
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.message || ("오류 " + r.status)); e.status = r.status; throw e; }
+  return data;
+}
+const repo = (p) => `/repos/${OWNER}/${REPO}${p}`;
+const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
+const unb64 = (s) => decodeURIComponent(escape(atob(s.replace(/\n/g, ""))));
+
+async function readFile(path) {           // {text, sha} 또는 null
+  try {
+    if (getToken()) { const d = await gh(repo(`/contents/${encodeURI(path)}?ref=${BRANCH}`)); return { text: unb64(d.content), sha: d.sha }; }
+    const r = await fetch(RAW + encodeURI(path) + "?t=" + Date.now()); if (!r.ok) return null; return { text: await r.text(), sha: null };
+  } catch (e) { if (e.status === 404) return null; throw e; }
+}
+async function listDir(path) { try { return await gh(repo(`/contents/${encodeURI(path)}?ref=${BRANCH}`)); } catch (e) { if (e.status === 404) return []; throw e; } }
+async function writeFile(path, text, sha, message) {
+  return gh(repo(`/contents/${encodeURI(path)}`), { method: "PUT", body: JSON.stringify({ message, content: b64(text), sha, branch: BRANCH }) });
+}
+function needToken() { if (getToken()) return false; show("settings"); toast($("tokenMsg"), "먼저 토큰을 넣어 주세요.", "err"); return true; }
+
+// ---------- 화면 ----------
+function show(tab) {
+  ["upload", "list", "week", "runs", "settings"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== tab));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab || (tab === "week" && b.dataset.tab === "list")));
+  $("needToken").classList.toggle("hide", !!getToken() || tab === "settings");
+  if (tab === "list") loadWeeks();
+  if (tab === "runs") loadRuns();
+  if (tab === "settings") $("token").value = getToken();
+  window.scrollTo(0, 0);
+}
+function toast(el, text, kind = "info") { el.innerHTML = `<div class="msg ${kind}">${text}</div>`; }
+function ask(title, body, yes = "확인") {
+  return new Promise(res => {
+    $("mTitle").textContent = title; $("mBody").innerHTML = body; $("mYes").textContent = yes; $("modal").classList.remove("hide");
+    const done = (v) => { $("modal").classList.add("hide"); res(v); };
+    $("mYes").onclick = () => done(true); $("mNo").onclick = () => done(false);
+  });
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- 주차 ----------
+function isoWeek(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7);
+  return `${y}-W${String(w).padStart(2, "0")}`;
+}
+function fillWeeks() {
+  const s = $("week"); s.innerHTML = `<option value="">자동 (다음 빈 주차)</option>`;
+  const d = new Date();
+  for (let i = 0; i < 6; i++) { const w = isoWeek(new Date(d.getTime() + i * 7 * 86400000)); s.innerHTML += `<option value="${w}">${w}${i === 0 ? " (이번 주)" : i === 1 ? " (다음 주)" : ""}</option>`; }
+}
+
+// ---------- ① 사진 올리기 ----------
+$("file").addEventListener("change", (e) => { files = [...e.target.files]; drawThumbs(); });
+["dragover", "drop"].forEach(ev => $("drop").addEventListener(ev, (e) => { e.preventDefault(); if (ev === "drop") { files = [...e.dataTransfer.files].filter(f => f.type.startsWith("image/")); drawThumbs(); } }));
+function drawThumbs() {
+  $("thumbs").innerHTML = files.map(f => `<img src="${URL.createObjectURL(f)}" alt="">`).join("");
+  $("uploadBtn").disabled = !files.length;
+  $("uploadMsg").innerHTML = "";
+}
+function toJpeg(file, max = 2400) {     // 휴대폰 사진(HEIC 포함)을 JPEG로 바꾸고 너무 크면 줄임
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL("image/jpeg", 0.92).split(",")[1]);
+    };
+    img.onerror = () => rej(new Error(`‘${file.name}’ 사진을 읽을 수 없습니다`));
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function upload() {
+  if (needToken()) return;
+  const btn = $("uploadBtn"), msg = $("uploadMsg"), week = $("week").value;
+  btn.disabled = true;
+  try {
+    toast(msg, `<span class="spin"></span> 사진 준비 중…`);
+    const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+    const blobs = [];
+    for (let i = 0; i < files.length; i++) {
+      const content = await toJpeg(files[i]);
+      toast(msg, `<span class="spin"></span> 올리는 중… (${i + 1}/${files.length})`);
+      const b = await gh(repo("/git/blobs"), { method: "POST", body: JSON.stringify({ content, encoding: "base64" }) });
+      blobs.push({ path: `00_inbox/${week ? week + "/" : ""}app_${stamp}_${String(i + 1).padStart(2, "0")}.jpg`, mode: "100644", type: "blob", sha: b.sha });
+    }
+    for (let attempt = 0; attempt < 3; attempt++) {   // 동시에 다른 저장이 있으면 다시 시도
+      const ref = await gh(repo(`/git/ref/heads/${BRANCH}`));
+      const base = await gh(repo(`/git/commits/${ref.object.sha}`));
+      const tree = await gh(repo("/git/trees"), { method: "POST", body: JSON.stringify({ base_tree: base.tree.sha, tree: blobs }) });
+      const commit = await gh(repo("/git/commits"), { method: "POST", body: JSON.stringify({ message: `앱: 포스터 ${files.length}장 업로드${week ? " (" + week + ")" : ""}`, tree: tree.sha, parents: [ref.object.sha] }) });
+      try { await gh(repo(`/git/refs/heads/${BRANCH}`), { method: "PATCH", body: JSON.stringify({ sha: commit.sha }) }); break; }
+      catch (e) { if (attempt === 2 || e.status !== 422) throw e; }
+    }
+    toast(msg, `올렸습니다. 지금 릴스를 만들고 있습니다 (약 5~15분). <a href="#" onclick="show('runs');return false">진행 상황 보기</a>`, "ok");
+    files = []; $("thumbs").innerHTML = ""; $("file").value = "";
+  } catch (e) {
+    toast(msg, "올리지 못했습니다: " + esc(e.message) + (e.status === 401 || e.status === 403 || e.status === 404 ? " — 설정의 토큰 권한을 확인해 주세요." : ""), "err");
+    btn.disabled = false;
+  }
+}
+
+// ---------- 진행 상황 ----------
+const RUN_LABEL = { queued: "대기", in_progress: "진행 중", completed: "완료", waiting: "대기", pending: "대기", requested: "대기" };
+async function loadRuns() {
+  const box = $("runs"); clearTimeout(runTimer);
+  try {
+    const [a, b] = await Promise.all([gh(repo("/actions/workflows/1-make-reel.yml/runs?per_page=6")), gh(repo("/actions/workflows/2-publish.yml/runs?per_page=3"))]);
+    const runs = [...a.workflow_runs, ...b.workflow_runs].sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 8);
+    let busy = false;
+    box.innerHTML = runs.map(r => {
+      const live = r.status !== "completed"; busy ||= live;
+      const cls = live ? "run" : r.conclusion === "success" ? "ok" : "err";
+      const txt = live ? `<span class="spin"></span> ${RUN_LABEL[r.status] || r.status}` : r.conclusion === "success" ? "완료" : "실패";
+      const when = new Date(r.created_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      return `<a class="item" href="${r.html_url}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
+        <div style="flex:1"><div class="t">${r.name.startsWith("2.") ? "인스타그램 발행" : "릴스 제작"}</div>
+        <div class="muted">${when} · ${esc(r.display_title || "")}</div></div><span class="badge ${cls}">${txt}</span></a>`;
+    }).join("") || `<span class="muted">아직 작업이 없습니다.</span>`;
+    if (busy) runTimer = setTimeout(() => { if (!$("tab-runs").classList.contains("hide")) loadRuns(); }, 20000);
+  } catch (e) { box.innerHTML = `<div class="msg err">불러오지 못했습니다: ${esc(e.message)}</div>`; }
+}
+
+// ---------- ② 검수·발행 ----------
+function field(text, key) { const m = text.match(new RegExp("^" + key + ":\\s*['\"]?([^'\"#\\n]*)", "m")); return m ? m[1].trim() : ""; }
+async function weekInfo(w) {
+  const [script, post, vids] = await Promise.all([readFile(`02_script/${w}/script.md`), readFile(`06_publish/${w}/post.yml`), listDir(`05_video/${w}`)]);
+  const names = Array.isArray(vids) ? vids.map(f => f.name) : [];
+  return {
+    w, script, post,
+    status: script ? field(script.text, "상태") : "",
+    name: script ? field(script.text, "시술명") : "",
+    postStatus: post ? field(post.text, "상태") : "",
+    link: post ? (post.text.match(/게시물:\s*(\S+)/) || [])[1] : "",
+    hasReel: names.includes("reel.mp4"), hasCover: names.includes("cover.jpg"),
+  };
+}
+function badges(i) {
+  const b = [];
+  if (i.postStatus === "발행완료") b.push(`<span class="badge ok">발행 완료</span>`);
+  else if (i.status === "승인") b.push(`<span class="badge warn">${i.hasReel ? "승인 · 발행 대기" : "확정 영상 제작 중"}</span>`);
+  else if (i.script) b.push(`<span class="badge run">검수 대기</span>`);
+  else b.push(`<span class="badge">제작 중</span>`);
+  return b.join(" ");
+}
+async function loadWeeks() {
+  const box = $("weeks");
+  try {
+    const dirs = (await listDir("02_script")).filter(d => d.type === "dir").map(d => d.name);
+    const plans = (await listDir("01_plan")).filter(d => d.type === "dir").map(d => d.name);
+    const weeks = [...new Set([...dirs, ...plans])].filter(w => /^\d{4}-W\d{2}$/.test(w)).sort().reverse();
+    if (!weeks.length) { box.innerHTML = `<span class="muted">아직 만든 릴스가 없습니다.</span>`; return; }
+    const infos = await Promise.all(weeks.map(weekInfo));
+    box.innerHTML = infos.map(i => `<div class="item" onclick="openWeek('${i.w}')">
+      <img src="${i.hasCover ? RAW + `05_video/${i.w}/cover.jpg?t=` + Date.now() : RAW + `01_plan/${i.w}/source/poster_01.jpg`}" onerror="this.style.visibility='hidden'" alt="">
+      <div style="flex:1"><div class="t">${i.w}</div><div class="muted">${esc(i.name || "포스터 분석 중")}</div><div class="steps">${badges(i)}</div></div></div>`).join("");
+  } catch (e) { box.innerHTML = `<div class="msg err">불러오지 못했습니다: ${esc(e.message)}</div>`; }
+}
+async function openWeek(w) {
+  show("week"); $("wTitle").textContent = w; $("wName").textContent = "불러오는 중…"; $("wBadges").innerHTML = ""; $("wMsg").innerHTML = ""; $("wScript").value = "";
+  const i = cur = await weekInfo(w);
+  $("wName").textContent = i.name || ""; $("wBadges").innerHTML = badges(i);
+  const v = $("wVideo");
+  if (i.hasReel) { v.src = PAGES + `05_video/${w}/reel.mp4?t=` + Date.now(); $("wVideoNote").textContent = "확정 영상"; }
+  else { v.src = PREVIEW(w) + "?t=" + Date.now(); $("wVideoNote").textContent = "검수용 미리보기 (‘검수용’ 표시는 확정 영상에서 빠집니다). 방금 만들기 시작했다면 완료 후 다시 열어 주세요."; }
+  v.onerror = () => { $("wVideoNote").textContent = "아직 영상이 없습니다. 진행 상황에서 제작이 끝났는지 확인해 주세요."; };
+  $("wScript").value = i.script ? i.script.text : "아직 대본이 없습니다. 제작이 끝나면 다시 열어 주세요.";
+  const st = $("wPublishState");
+  if (i.postStatus === "발행완료") st.innerHTML = `<div class="msg ok">인스타그램에 발행되었습니다. ${i.link ? `<a href="${esc(i.link)}" target="_blank" rel="noopener">게시물 보기</a>` : ""}</div>`;
+  else if (i.status === "승인" && i.hasReel) st.innerHTML = `<div class="msg info">승인된 확정 영상이 있습니다. 발행할 수 있습니다.</div>`;
+  else if (i.status === "승인") st.innerHTML = `<div class="msg info">승인되었습니다. 확정 영상을 만드는 중입니다 (약 5분).</div>`;
+  else st.innerHTML = `<div class="msg info">미리보기와 대본을 확인한 뒤 승인해 주세요.</div>`;
+  $("approveBtn").disabled = !i.script || i.status === "승인";
+  $("publishBtn").disabled = !(i.status === "승인" && i.hasReel) || i.postStatus === "발행완료";
+  $("checkBtn").disabled = $("publishBtn").disabled;
+}
+async function saveScript() {
+  if (needToken() || !cur || !cur.script) return;
+  try {
+    const f = await readFile(`02_script/${cur.w}/script.md`);
+    await writeFile(`02_script/${cur.w}/script.md`, $("wScript").value, f.sha, `앱: ${cur.w} 대본 수정`);
+    toast($("wMsg"), "저장했습니다. 영상을 다시 만들고 있습니다 (약 5~10분).", "ok");
+  } catch (e) { toast($("wMsg"), "저장하지 못했습니다: " + esc(e.message), "err"); }
+}
+async function approve() {
+  if (needToken() || !cur) return;
+  const ok = await ask("승인할까요?", `${cur.w} 대본·영상을 확정합니다. 확정 영상을 만든 뒤 발행 버튼이 켜집니다.<br><br>의료광고 확인: 효과 보장·최상급·전후 비교·할인 유인 표현이 없는지 확인하셨나요?`, "승인");
+  if (!ok) return;
+  try {
+    const f = await readFile(`02_script/${cur.w}/script.md`);
+    const today = new Date().toLocaleDateString("ko-KR");
+    let t = f.text.replace(/^상태:\s*\S+/m, "상태: 승인").replace(/^검수자:.*$/m, `검수자: "앱 승인 ${today}"`);
+    await writeFile(`02_script/${cur.w}/script.md`, t, f.sha, `앱: ${cur.w} 대본 승인`);
+    toast($("wMsg"), "승인했습니다. 확정 영상을 만들고 있습니다 (약 5분). 끝나면 이 화면을 다시 열어 발행하세요.", "ok");
+    $("approveBtn").disabled = true;
+  } catch (e) { toast($("wMsg"), "승인하지 못했습니다: " + esc(e.message), "err"); }
+}
+async function publish(go) {
+  if (needToken() || !cur) return;
+  if (go && !(await ask("인스타그램에 발행할까요?", `${cur.w} 확정 영상을 @yangsanpibu 에 지금 올립니다. 올린 뒤에는 인스타그램 앱에서만 수정·삭제할 수 있습니다.`, "발행"))) return;
+  try {
+    await gh(repo("/actions/workflows/2-publish.yml/dispatches"), { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { week: cur.w, go: go ? "true" : "false" } }) });
+    toast($("wMsg"), go ? "발행을 시작했습니다 (1~3분). 진행 상황에서 확인할 수 있습니다." : "점검을 시작했습니다. 진행 상황에서 결과를 확인하세요.", "ok");
+  } catch (e) { toast($("wMsg"), "시작하지 못했습니다: " + esc(e.message), "err"); }
+}
+
+// ---------- 설정 ----------
+async function saveToken() {
+  const v = $("token").value.trim(); if (!v) return toast($("tokenMsg"), "토큰을 붙여 넣어 주세요.", "err");
+  setToken(v);
+  try {
+    const r = await gh(repo(""));
+    const p = r.permissions || {};
+    if (!p.push) throw new Error("저장소에 쓰기 권한이 없습니다 (Contents: Read and write 필요)");
+    await gh(repo("/actions/workflows?per_page=1"));
+    toast($("tokenMsg"), "연결되었습니다. 이제 사진을 올릴 수 있습니다.", "ok");
+    $("needToken").classList.add("hide");
+  } catch (e) { toast($("tokenMsg"), "연결 확인 실패: " + esc(e.message), "err"); }
+}
+function clearToken() { setToken(""); $("token").value = ""; toast($("tokenMsg"), "이 기기에서 토큰을 지웠습니다.", "info"); }
+
+// ---------- 시작 ----------
+fillWeeks();
+show("upload");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

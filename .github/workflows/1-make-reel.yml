@@ -7,6 +7,7 @@ name: 1. 릴스 자동 제작
 #  - 매주 월요일 08:47(한국 시간) 정기 점검 / Actions 탭에서 수동 실행
 on:
   push:
+    branches: [main]
     paths:
       - "00_inbox/**"
       - "01_plan/**"
@@ -95,6 +96,21 @@ jobs:
             05_video/**/qa.txt
           if-no-files-found: ignore
           retention-days: 30
+
+      - name: 미리보기를 앱에서 볼 수 있게 올리기 (릴리스 'previews')
+        if: github.event.inputs.voice_samples != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(05_video/*/preview.mp4)
+          [ ${#files[@]} -eq 0 ] && exit 0
+          gh release view previews >/dev/null 2>&1 || \
+            gh release create previews --prerelease --title "검수용 미리보기" --notes "앱(app/)에서 보는 검수용 미리보기. 제작할 때마다 자동으로 교체됩니다."
+          for f in "${files[@]}"; do
+            w=$(basename "$(dirname "$f")"); cp "$f" "/tmp/$w.mp4"
+            gh release upload previews "/tmp/$w.mp4" --clobber
+          done
 
       - name: 결과 저장(커밋)
         if: github.event_name != 'workflow_dispatch' || github.event.inputs.save == 'true'
