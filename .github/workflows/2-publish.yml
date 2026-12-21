@@ -30,6 +30,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: 최신 상태로 맞추기 (앞선 발행 기록 반영 — 두 번 눌러도 중복 발행 방지)
+        run: git pull --ff-only origin main || true
+
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"

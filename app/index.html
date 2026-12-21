@@ -394,6 +394,11 @@ async function publish(go) {
   if (needToken() || !cur) return;
   if (go && !(await ask("인스타그램에 발행할까요?", `${cur.w} 확정 영상을 @yangsanpibu 에 지금 올립니다. 올린 뒤에는 인스타그램 앱에서만 수정·삭제할 수 있습니다.`, "발행"))) return;
   try {
+    if (go) {   // 이미 발행 중이면 다시 시작하지 않음 (두 번 눌러 중복 발행 방지)
+      const live = await gh(repo("/actions/workflows/2-publish.yml/runs?per_page=5"));
+      if (live.workflow_runs.some(r => r.status !== "completed")) return toast($("wMsg"), "이미 발행이 진행 중입니다. 1~3분 뒤 진행 상황을 확인해 주세요.", "info");
+      $("publishBtn").disabled = true; $("checkBtn").disabled = true;
+    }
     await gh(repo("/actions/workflows/2-publish.yml/dispatches"), { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { week: cur.w, go: go ? "true" : "false" } }) });
     toast($("wMsg"), go ? "발행을 시작했습니다 (1~3분). 진행 상황에서 확인할 수 있습니다." : "점검을 시작했습니다. 진행 상황에서 결과를 확인하세요.", "ok");
   } catch (e) { toast($("wMsg"), "시작하지 못했습니다: " + esc(e.message), "err"); }
@@ -417,6 +422,15 @@ function clearToken() { setToken(""); $("token").value = ""; toast($("tokenMsg")
 // ---------- 시작 ----------
 fillWeeks();
 show("upload");
+(async () => {   // 이미 승인·발행된 주차는 사진을 더 올려도 릴스가 안 만들어지므로 고를 수 없게
+  try {
+    for (const o of [...$("week").options]) {
+      if (!o.value) continue;
+      const f = await readFile(`02_script/${o.value}/script.md`);
+      if (f && /^상태:\s*승인/m.test(f.text)) { o.disabled = true; o.textContent += " — 이미 승인됨"; }
+    }
+  } catch {}
+})();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
